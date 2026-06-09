@@ -3,3 +3,11 @@ __pycache__/
 CPLEX_Studio201/
 outputs/
 uv.lock
+domain_randomization_in_distribution/
+RLinf-Pi0-LIBERO-Spatial-Object-Goal-SFT/
+results/
+vlarl_libero/
+__MACOSX/
+success_rates*
+*.pkl
+real_jaco_dataset/
