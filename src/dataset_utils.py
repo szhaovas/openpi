@@ -1,7 +1,6 @@
 """Manages storage and retrieval of rollout trajectories. Also handles exportation
 to LeRobot and RLDS formats."""
 
-import copy
 import glob
 import logging
 import shutil
@@ -24,7 +23,7 @@ from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import Dataset
 from tqdm import tqdm
 
-from src.easy_utils import quat2axisangle, suppress_tqdm
+from src.easy_utils import suppress_tqdm
 
 logger = logging.getLogger(__name__)
 
@@ -147,22 +146,12 @@ class TempDataset(Dataset):
     def __getitem__(self, idx: int) -> Trajectory:
         eps_dir = self.dataset_dir / f"ep_{idx:05d}"
 
-        try:
-            state_proprio_action_embedding = np.load(
-                eps_dir / "state_proprio_action_embedding.npz"
-            )
-            state = state_proprio_action_embedding["state"]
-            proprio = state_proprio_action_embedding["proprio"]
-            action = state_proprio_action_embedding["action"]
-        except FileNotFoundError:
-            # TODO: This is for trajectories collected without proprio; remove
-            # when publishing
-            state_proprio_action_embedding = np.load(
-                eps_dir / "state_action_embedding.npz"
-            )
-            state = state_proprio_action_embedding["state"]
-            proprio = np.random.rand(len(state), 7)
-            action = state_proprio_action_embedding["action"]
+        state_proprio_action_embedding = np.load(
+            eps_dir / "state_proprio_action_embedding.npz"
+        )
+        state = state_proprio_action_embedding["state"]
+        proprio = state_proprio_action_embedding["proprio"]
+        action = state_proprio_action_embedding["action"]
 
         if "embedding" in state_proprio_action_embedding:
             embedding = state_proprio_action_embedding["embedding"]
@@ -205,7 +194,9 @@ class TempDataset(Dataset):
         for ep_idx in range(len(self)):
             yield self[ep_idx]
 
-    def write_episode(self, trajectory: Trajectory, fps: int = 10) -> Optional[int]:
+    def write_episode(
+        self, trajectory: Trajectory, fps: int = 10
+    ) -> Optional[int]:
         if trajectory.prompt is None:
             logger.warning("Cannot write empty trajectory")
             return
@@ -215,11 +206,7 @@ class TempDataset(Dataset):
         eps_dir.mkdir()
 
         np.savez(
-            (
-                eps_dir / "state_proprio_action_embedding.npz"
-                if len(trajectory.proprio) > 0
-                else eps_dir / "state_action_embedding.npz"
-            ),
+            eps_dir / "state_proprio_action_embedding.npz",
             state=trajectory.state,
             proprio=trajectory.proprio,
             action=trajectory.action,
@@ -246,7 +233,9 @@ class TempDataset(Dataset):
 
         return traj_id
 
-    def convert_to_lerobot(self, repo_id: str, downsample_stride: int = 1) -> LeRobotDataset:
+    def convert_to_lerobot(
+        self, repo_id: str, downsample_stride: int = 1
+    ) -> LeRobotDataset:
         """Converts this dataset to LeRobot format suitable for openpi finetuning
 
         Args:
@@ -340,7 +329,11 @@ class TempDataset(Dataset):
 
     def convert_to_rlds(self, repo_id: str, downsample_stride: int = 1):
         data_dir = Path(get_default_data_dir()) / repo_id
-        builder = LiberoSpatialNoNoops(traj_dataset=self, data_dir=data_dir, downsample_stride=downsample_stride)
+        builder = LiberoSpatialNoNoops(
+            traj_dataset=self,
+            data_dir=data_dir,
+            downsample_stride=downsample_stride,
+        )
         if Path(builder.data_dir).exists():
             logger.warning(f"Overwriting previous {builder.data_dir}...")
             shutil.rmtree(builder.data_dir)
@@ -358,7 +351,9 @@ class LiberoSpatialNoNoops(tfds.core.GeneratorBasedBuilder):
         "1.0.0": "Initial release.",
     }
 
-    def __init__(self, traj_dataset: TempDataset, downsample_stride: int, *args, **kwargs):
+    def __init__(
+        self, traj_dataset: TempDataset, downsample_stride: int, *args, **kwargs
+    ):
         super().__init__(*args, **kwargs)
         self.traj_dataset = traj_dataset
         self.downsample_stride = downsample_stride
@@ -402,7 +397,11 @@ class LiberoSpatialNoNoops(tfds.core.GeneratorBasedBuilder):
 
                 is_last = step_id == (len(trajectory) - 1)
 
-                if step_id == 0 or step_id % self.downsample_stride == 0 or is_last:
+                if (
+                    step_id == 0
+                    or step_id % self.downsample_stride == 0
+                    or is_last
+                ):
                     steps.append(
                         {
                             "observation": {
@@ -593,32 +592,3 @@ def _resize_with_pad_pil(
     zero_image.paste(resized_image, (pad_width, pad_height))
     assert zero_image.size == (width, height)
     return zero_image
-
-
-def jaco_real2sim_state_conversion(
-    real_traj: Trajectory,
-) -> Trajectory:
-    state_arr = np.asarray(real_traj.state)
-    assert state_arr.shape[1] == 8
-    new_state_arr = np.zeros((len(real_traj), 10), dtype=float)
-
-    # copy EEF translation
-    new_state_arr[:, :3] = state_arr[:, :3]
-
-    # convert EEF quaternions(real) to axis angles(sim)
-    new_state_arr[:, 3:6] = np.apply_along_axis(
-        quat2axisangle, axis=1, arr=state_arr[:, 3:7]
-    )
-
-    # expand unary gripper state to four finger joints
-    open_gripper_state = np.array([1.51, 0.93, 1.51, 0.93])
-    close_gripper_state = np.array([0.02, -0.83, 0.02, -0.83])
-    gripper_state_range = open_gripper_state - close_gripper_state
-    new_state_arr[:, 6:10] = (
-        close_gripper_state + state_arr[:, 7][:, None] * gripper_state_range
-    )
-
-    new_traj = copy.deepcopy(real_traj)
-    new_traj.state = new_state_arr
-
-    return new_traj

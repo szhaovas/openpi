@@ -2,17 +2,17 @@ import os
 import time
 from enum import Enum
 from pathlib import Path
+from typing import Generic, Tuple, TypeVar
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pygame
 from libero.libero.envs import OffScreenRenderEnv
+from robosuite.utils.transform_utils import quat2axisangle
 
 from libero.libero import benchmark, get_libero_path
 from src.dataset_utils import TempDataset, Trajectory
-from src.easy_utils import quat2axisangle
 from src.eval import JacoEval
-from typing import Tuple, Generic, TypeVar
 
 # matplotlib defaults (prevent key clashes)
 plt.rcParams["keymap.quit"].remove("q")
@@ -70,12 +70,18 @@ class GripperState(float, Enum):
     CLOSE = 1
 
     def toggle(self) -> "GripperState":
-        return GripperState.OPEN if self is GripperState.CLOSE else GripperState.CLOSE
-    
+        return (
+            GripperState.OPEN
+            if self is GripperState.CLOSE
+            else GripperState.CLOSE
+        )
+
 
 Toggleable = TypeVar("Toggleable", ControlMode, GripperState)
+
+
 class DebounceToggler(Generic[Toggleable]):
-    def __init__(self, initial: Toggleable, cooldown: float=0.5):
+    def __init__(self, initial: Toggleable, cooldown: float = 0.5):
         self._value = initial
         self._cooldown = cooldown
         self._last_toggle = 0.0
@@ -127,9 +133,12 @@ def get_controller_inputs() -> Tuple[np.ndarray, bool, Tuple[bool, bool]]:
         control_mode.try_toggle()
 
     return (
-        np.array([dx, dy, dz, droll, dpitch, dyaw, gripper_state.value], dtype=np.float32),
+        np.array(
+            [dx, dy, dz, droll, dpitch, dyaw, gripper_state.value],
+            dtype=np.float32,
+        ),
         js.get_button(BTN_R),
-        (js.get_button(BTN_PLUS), js.get_button(BTN_MINUS))
+        (js.get_button(BTN_PLUS), js.get_button(BTN_MINUS)),
     )
 
 
@@ -178,9 +187,13 @@ def collect_on_env(task_id: int, num_collect: int, logdir: str):
     # lpane for overhead camera; rpane for wrist camera
     plt.ion()
     fig, ax = plt.subplots(1, 2)
-    overhead_display = ax[0].imshow(np.zeros((display_height, display_width, 3), dtype=np.uint8))
+    overhead_display = ax[0].imshow(
+        np.zeros((display_height, display_width, 3), dtype=np.uint8)
+    )
     ax[0].axis("off")
-    wrist_display = ax[1].imshow(np.zeros((display_height, display_width, 3), dtype=np.uint8))
+    wrist_display = ax[1].imshow(
+        np.zeros((display_height, display_width, 3), dtype=np.uint8)
+    )
     ax[1].axis("off")
 
     trajectory_dataset = TempDataset(Path(logdir))
@@ -191,14 +204,18 @@ def collect_on_env(task_id: int, num_collect: int, logdir: str):
 
         _, _, (wants_start, wants_discard) = get_controller_inputs()
         while not wants_start:
-            overhead_display.set_data(np.zeros((display_height, display_width, 3), dtype=np.uint8))
-            wrist_display.set_data(np.zeros((display_height, display_width, 3), dtype=np.uint8))
+            overhead_display.set_data(
+                np.zeros((display_height, display_width, 3), dtype=np.uint8)
+            )
+            wrist_display.set_data(
+                np.zeros((display_height, display_width, 3), dtype=np.uint8)
+            )
             plt.pause(0.001)
             _, _, (wants_start, wants_discard) = get_controller_inputs()
             if wants_discard:
                 plt.close(fig)
                 return
-            
+
         # set default control mode and gripper state
         control_mode = DebounceToggler(initial=ControlMode.TRA)
         gripper_state = DebounceToggler(initial=GripperState.OPEN)
@@ -227,8 +244,9 @@ def collect_on_env(task_id: int, num_collect: int, logdir: str):
                 break
 
             print(
-                f"\rTask {task_id}" + f" | Step {step_count:3d} | Action: "
-                + " | ".join(f"{a:+.02f}" for a in action) 
+                f"\rTask {task_id}"
+                + f" | Step {step_count:3d} | Action: "
+                + " | ".join(f"{a:+.02f}" for a in action)
                 + f" | {control_mode.value}",
                 end="",
                 flush=True,
@@ -238,28 +256,30 @@ def collect_on_env(task_id: int, num_collect: int, logdir: str):
 
             trajectory.image.append(img)
             trajectory.wrist_image.append(wrist_img)
-            trajectory.state.append(np.concatenate(
-                (
-                    obs["robot0_eef_pos"],
-                    quat2axisangle(obs["robot0_eef_quat"]),
-                    obs["robot0_gripper_qpos"],
+            trajectory.state.append(
+                np.concatenate(
+                    (
+                        obs["robot0_eef_pos"],
+                        quat2axisangle(obs["robot0_eef_quat"]),
+                        obs["robot0_gripper_qpos"],
+                    )
                 )
-            ))
+            )
             trajectory.proprio.append(obs["robot0_joint_pos"])
             trajectory.action.append(action)
 
             obs, _, done, _ = env.step(action.tolist())
             step_count += 1
-            
+
             if step_count >= 1000:
                 print(f"\nEpisode aborted by exceeding max steps 1000")
                 break
-            
+
             if done:
                 trajectory_dataset.write_episode(trajectory)
                 print(f"\nEpisode saved to {logdir} (step {step_count})")
                 break
-        
+
     plt.close(fig)
 
 

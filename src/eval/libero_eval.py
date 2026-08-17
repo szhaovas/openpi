@@ -12,10 +12,10 @@ import numpy as np
 from dask.distributed import Client
 from libero.libero.envs import OffScreenRenderEnv
 from numpy.typing import NDArray
+from robosuite.utils.transform_utils import quat2axisangle
 
 from libero.libero import benchmark, get_libero_path
 from src.dataset_utils import Trajectory
-from src.easy_utils import quat2axisangle
 from src.measures import MeasureModel
 from src.vla_client.websocket_client_policy import WebsocketClientPolicy
 
@@ -110,7 +110,9 @@ class LiberoEval(ABC):
         return benchmark.get_benchmark_dict()[cls.task_suite]().get_num_tasks()
 
     @classmethod
-    def get_prompts_in_suite(cls, task_ids: Optional[List[int]] = None) -> List[str]:
+    def get_prompts_in_suite(
+        cls, task_ids: Optional[List[int]] = None
+    ) -> List[str]:
         if task_ids is None:
             return [
                 cls.get_default_env_params(tid)[1]
@@ -120,9 +122,9 @@ class LiberoEval(ABC):
             return [cls.get_default_env_params(tid)[1] for tid in task_ids]
 
     def evaluate_single(
-        self, solution: np.ndarray, task_id: int
+        self, solution: np.ndarray | None, task_id: int
     ) -> Tuple[
-        np.ndarray, float, NDArray[np.floating], List[Trajectory], np.floating
+        np.ndarray | None, float, NDArray[np.floating], List[Trajectory], np.floating | None
     ]:
         """Evaluates a single solution by creating a LIBERO env from it and
         doing VLA rollout for :attr:`num_trials_per_sol` times. If
@@ -161,7 +163,9 @@ class LiberoEval(ABC):
         """
         env = self._eval_stubs[task_id](env_params=solution)
         obs = env.reset()
-        repaired_solution = env.env.env_params.copy()
+        repaired_solution = None    
+        if solution is not None:
+            repaired_solution = env.env.env_params.copy()
 
         if obs is None:
             logger.warning(
@@ -189,7 +193,7 @@ class LiberoEval(ABC):
                 self._dask_client.submit(
                     rollout,
                     env_params=repaired_solution,
-                    vla_server_uri=self.vla_server_uris[trial_id],
+                    vla_server_uri=self.vla_server_uris[trial_id % len(self.vla_server_uris)],
                     eval_stub=self._eval_stubs[task_id],
                     prompt=self.get_default_env_params(task_id)[1],
                     max_steps=self.max_steps,
@@ -251,7 +255,7 @@ class LiberoEval(ABC):
             objective,
             measures,
             trajectories,
-            np.linalg.norm(repaired_solution - solution),
+            np.linalg.norm(repaired_solution - solution) if repaired_solution is not None else None,
         )
 
     def evaluate(
@@ -319,7 +323,7 @@ class LiberoEval(ABC):
 
 
 def rollout(
-    env_params: np.ndarray,
+    env_params: np.ndarray | None,
     vla_server_uri: str,
     eval_stub: partial,
     prompt: str,

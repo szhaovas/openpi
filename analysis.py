@@ -18,7 +18,7 @@ from src.easy_utils import (
     safe_pkl_dump,
 )
 from src.env_search import save_heatmap
-from src.eval import LiberoSpatialEval
+from src.eval import LiberoSpatialEval, JacoEval
 from src.measures import PCAMeasure
 from src.myribs.archives import LoggingArchive
 
@@ -192,8 +192,7 @@ def host_interactive_archive(
     app.run(host="0.0.0.0", port=port, debug=True)
 
 
-def success_rates_on_envs(
-    env_archive: ArchiveBase,
+def success_rates_on_default(
     vla_server_uris: List[str],
     logdir: str = "success_rates",
 ):
@@ -213,11 +212,74 @@ def success_rates_on_envs(
     evaluator = LiberoSpatialEval(
         objective_func="success_rate",
         measure_func=None,
+        num_trials_per_sol=10,
+        vla_server_uris=vla_server_uris,
+        dask_client=client,
+        camera_heights=224,
+        camera_widths=224,
+        # replan_steps=1,  # Uncomment when no action chunking
+    )
+
+    success_rates_archive = LoggingArchive(
+        solution_dim=1,
+        starting_cells=10,
+        extra_fields={
+            "task_id": (
+                (),
+                np.int32,
+            )
+        },
+    )
+
+    for env_id in tqdm(range(10)):
+        rollout_dataset = TempDataset(dataset_dir=logpath / f"env{env_id}")
+
+        _, objective, _, trajectories, _ = evaluator.evaluate_single(
+            solution=None, task_id=env_id
+        )
+
+        success_rates_archive.add_single(
+            solution=[env_id],
+            objective=objective,
+            measures=[env_id],
+            task_id=env_id,
+        )
+
+        tqdm.write(f"env{env_id}(task{env_id}) success rate: {objective}")
+
+        for traj in trajectories:
+            rollout_dataset.write_episode(trajectory=traj)
+
+        safe_pkl_dump(success_rates_archive, logpath / "success_rates.pkl")
+
+
+def success_rates_on_envs(
+    env_archive: ArchiveBase,
+    vla_server_uris: List[str],
+    logdir: str = "success_rates",
+):
+    logpath = Path(logdir)
+    assert not logpath.is_dir()
+
+    if len(vla_server_uris) > 1:
+        cluster = LocalCluster(
+            processes=True,
+            n_workers=len(vla_server_uris),
+            threads_per_worker=1,
+        )
+        client = Client(cluster)
+    else:
+        client = None
+
+    evaluator = JacoEval(
+        objective_func="success_rate",
+        measure_func=None,
         num_trials_per_sol=len(vla_server_uris),
         vla_server_uris=vla_server_uris,
         dask_client=client,
         camera_heights=224,
         camera_widths=224,
+        max_steps=999,
         # replan_steps=1,  # Uncomment when no action chunking
         repair_config={"time_limit": 1500, "seed": 42},
     )
