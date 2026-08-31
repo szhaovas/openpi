@@ -23,22 +23,22 @@ class JacoEval(LiberoEval):
         #   ]
 
         bowl_starting_xy = [
-            [0.1, -0.05, -0.31, -0.11],
-            [-0.31, -0.11, 0.1, -0.05],
+            [0.14, -0.11, -0.24, 0.06],
+            [-0.24, 0.06, 0.14, -0.11],
         ]
 
         jaco_custom_prompts = [
-            "pick up the black bowl from table center and place it on the plate",
-            "pick up the black bowl next to the plate and place it on the plate",
+            "pick up the black bowl from table center",
+            "pick up the black bowl next to the plate",
         ]
         
         return (
             bowl_starting_xy[task_id]
             + [
-                -0.25,
+                -0.28,
+                -0.24,
                 0.0,
-                1.0,
-                1.0,
+                0.0,
                 4.0,
                 0.76,
                 -0.45,
@@ -51,7 +51,7 @@ class JacoEval(LiberoEval):
                 0.0,
                 0.3,
                 0.3,
-                0.3,
+                0.3
             ], 
             jaco_custom_prompts[task_id],
         )
