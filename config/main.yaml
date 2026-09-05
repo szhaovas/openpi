@@ -1,6 +1,6 @@
 defaults:
   - envgen: cma_mae
-  - eval: jaco_custom
+  - eval: libero_spatial
   - _self_
 
 hydra:
