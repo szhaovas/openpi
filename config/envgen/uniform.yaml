@@ -1,0 +1,48 @@
+# For QD visualization and metrics.
+# In the case of cma-mae, also provides x0 in case of restart.
+qd_archive:
+  _target_: ribs.archives.GridArchive
+  dims: [100, 100]
+  ranges: [[0,1], [0,1]]
+  seed: ${seed}
+
+# For saving all results found throughout the search.
+# This is needed because QD archive implements elitism and may discard past results if better alternatives are found.
+logging_archive:
+  _target_: src.myribs.archives.LoggingArchive
+  starting_cells: ${oc.mul:2, ${env_search_num_evals}} # 2 * evaluation budget to make sure hashing succeeds
+
+emitter:
+  _target_: src.myribs.emitters.UniformEmitter
+  bounds:
+    - [-0.6, 0.45]    # akita_black_bowl_1_x
+    - [-0.61,0.59]    # akita_black_bowl_1_y
+    - [-0.6, 0.45]    # akita_black_bowl_2_x
+    - [-0.61,0.59]    # akita_black_bowl_2_y
+    - [-0.6, 0.45]    # cookies_1_x
+    - [-0.61,0.59]    # cookies_1_y
+    - [-0.6, 0.45]    # glazed_rim_porcelain_ramekin_1_x
+    - [-0.61,0.59]    # glazed_rim_porcelain_ramekin_1_y
+    - [-0.6, 0.45]    # plate_1_x
+    - [-0.61,0.59]    # plate_1_y
+    - [0.873,1.127]   # light_x
+    - [0.873,1.127]   # light_y
+    - [3.873,4.127]   # light_z
+    - [0.533,0.787]   # camera_x
+    - [-0.127,0.127]  # camera_y
+    - [1.483,1.737]   # camera_z
+    - [0,1]           # table_r
+    - [0,1]           # table_g
+    - [0,1]           # table_b
+    - [-0.127,0.127]  # camera_r1
+    - [-0.127,0.127]  # camera_r2
+    - [-0.127,0.127]  # camera_r3
+    - [0,1]           # light_spec_r
+    - [0,1]           # light_spec_g
+    - [0,1]           # light_spec_b
+  batch_size: 8
+  seed: ${seed}
+
+scheduler:
+  _target_: src.myribs.schedulers.SchedulerExternal
+  num_active: 1
