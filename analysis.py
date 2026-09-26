@@ -206,13 +206,14 @@ def success_rates_on_default(
             threads_per_worker=1,
         )
         client = Client(cluster)
+        client.wait_for_workers(len(vla_server_uris))
     else:
         client = None
 
     evaluator = LiberoSpatialEval(
         objective_func="success_rate",
         measure_func=None,
-        num_trials_per_sol=10,
+        num_trials_per_sol=50,
         vla_server_uris=vla_server_uris,
         dask_client=client,
         camera_heights=224,

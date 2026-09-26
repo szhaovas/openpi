@@ -430,7 +430,7 @@ def main(cfg: DictConfig):
     else:
         cluster = LocalCluster(
             processes=True,
-            n_workers=cfg.eval.task_eval.num_trials_per_sol,
+            n_workers=len(os.environ["VLA_SERVER_URIs"].split(",")),
             threads_per_worker=1,
         )
         client = Client(cluster)

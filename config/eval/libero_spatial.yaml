@@ -8,7 +8,7 @@ task_eval:
   _target_: src.eval.LiberoSpatialEval
   objective_func: adversarial
   measure_func: policy_embedding
-  num_trials_per_sol: ${oc.len:${.vla_server_uris}}
+  num_trials_per_sol: 4
   max_steps: 220
   num_steps_wait: 20
   replan_steps: 5
