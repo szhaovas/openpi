@@ -15,16 +15,20 @@ logging_archive:
 emitter:
   _target_: src.myribs.emitters.UniformEmitter
   bounds:
-    - [-0.6, 0.45]    # akita_black_bowl_1_x
-    - [-0.61,0.59]    # akita_black_bowl_1_y
-    - [-0.6, 0.45]    # akita_black_bowl_2_x
-    - [-0.61,0.59]    # akita_black_bowl_2_y
-    - [-0.6, 0.45]    # cookies_1_x
-    - [-0.61,0.59]    # cookies_1_y
-    - [-0.6, 0.45]    # glazed_rim_porcelain_ramekin_1_x
-    - [-0.61,0.59]    # glazed_rim_porcelain_ramekin_1_y
-    - [-0.6, 0.45]    # plate_1_x
-    - [-0.61,0.59]    # plate_1_y
+    - [-0.55,0.4]     # akita_black_bowl_1_x
+    - [-0.56,0.54]    # akita_black_bowl_1_y
+    - [-0.55,0.4]     # akita_black_bowl_2_x
+    - [-0.56,0.54]    # akita_black_bowl_2_y
+    - [-0.56,0.41]    # cookies_1_x
+    - [-0.57,0.55]    # cookies_1_y
+    - [-0.56,0.41]    # glazed_rim_porcelain_ramekin_1_x
+    - [-0.57,0.55]    # glazed_rim_porcelain_ramekin_1_y
+    - [-0.55,0.4]     # plate_1_x
+    - [-0.56,0.54]    # plate_1_y
+    - [-0.54,0.39]    # wooden_cabinet_1_x
+    - [-0.55,0.53]    # wooden_cabinet_1_y
+    - [-0.555,0.405]  # flat_stove_1_x
+    - [-0.565,0.545]  # flat_stove_1_y
     - [0.873,1.127]   # light_x
     - [0.873,1.127]   # light_y
     - [3.873,4.127]   # light_z
@@ -40,6 +44,31 @@ emitter:
     - [0,1]           # light_spec_r
     - [0,1]           # light_spec_g
     - [0,1]           # light_spec_b
+    - [0,1]           # akita_black_bowl_1_yaw
+    - [0,1]           # akita_black_bowl_2_yaw
+    - [0,1]           # cookies_1_yaw
+    - [0,1]           # glazed_rim_porcelain_ramekin_1_yaw
+    - [0,1]           # plate_1_yaw
+    - [0,1]           # wooden_cabinet_1_yaw
+    - [0,1]           # flat_stove_1_yaw
+    - [0,1]           # cookies_1_r
+    - [0,1]           # cookies_1_g
+    - [0,1]           # cookies_1_b
+    - [0,1]           # glazed_rim_porcelain_ramekin_1_r
+    - [0,1]           # glazed_rim_porcelain_ramekin_1_g
+    - [0,1]           # glazed_rim_porcelain_ramekin_1_b
+    - [0,1]           # plate_1_r
+    - [0,1]           # plate_1_g
+    - [0,1]           # plate_1_b
+    - [0,1]           # wooden_cabinet_1_r
+    - [0,1]           # wooden_cabinet_1_g
+    - [0,1]           # wooden_cabinet_1_b
+    - [0,1]           # flat_stove_1_r
+    - [0,1]           # flat_stove_1_g
+    - [0,1]           # flat_stove_1_b
+    - [-0.6,0.45]     # gripper_x
+    - [-0.61,0.59]    # gripper_y
+    - [1.046279475729641,1.300279475729641]  # gripper_z
   batch_size: 8
   seed: ${seed}
 
