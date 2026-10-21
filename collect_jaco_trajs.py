@@ -23,7 +23,7 @@ pygame.init()
 pygame.joystick.init()
 
 if pygame.joystick.get_count() == 0:
-    raise RuntimeError("No Nintendo Switch controller found on the Mac!")
+    raise RuntimeError("No controller found!")
 
 js = pygame.joystick.Joystick(0)
 js.init()
@@ -118,13 +118,13 @@ def get_controller_inputs() -> Tuple[np.ndarray, bool, Tuple[bool, bool]]:
 
     if control_mode.value == ControlMode.TRA:
         dx = VEL_TRANSLATE * (-axis(AX_LX))
-        dy = VEL_TRANSLATE * (-axis(AX_LY))
+        dy = VEL_TRANSLATE * (axis(AX_LY))
         dz = VEL_TRANSLATE * (-axis(AX_RY))
 
     elif control_mode.value == ControlMode.ROT:
-        droll = VEL_ROTATE * axis(AX_RX)
+        droll = VEL_ROTATE * (-axis(AX_RX))
         dpitch = VEL_ROTATE * (-axis(AX_LY))
-        dyaw = VEL_ROTATE * (axis(AX_LX))
+        dyaw = VEL_ROTATE * (-axis(AX_LX))
 
     if js.get_button(BTN_ZR):
         gripper_state.try_toggle()
@@ -230,9 +230,9 @@ def collect_on_env(task_id: int, num_collect: int, logdir: str):
                 continue
 
             # update display
-            img = np.ascontiguousarray(obs["agentview_image"][::-1, ::-1])
+            img = np.ascontiguousarray(obs["agentview_image"][::-1, :])
             wrist_img = np.ascontiguousarray(
-                obs["robot0_eye_in_hand_image"][::-1, ::-1]
+                obs["robot0_eye_in_hand_image"][::-1, :]
             )
             overhead_display.set_data(img)
             wrist_display.set_data(wrist_img)
@@ -287,6 +287,6 @@ if __name__ == "__main__":
     for task_id in range(JacoEval.get_num_tasks_in_suite()):
         collect_on_env(
             task_id=task_id,
-            num_collect=2,
+            num_collect=40,
             logdir=f"jaco_custom_task_{task_id}",
         )
